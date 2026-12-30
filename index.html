@@ -1,0 +1,249 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="باغ باهوش">
+<meta name="color-scheme" content="light dark">
+<title>باغ کوچولوی باهوش</title>
+<style>
+:root{color-scheme:light;--bg:#eef8fb;--card:#fff;--ink:#26334b;--soft:#66758a;--tile:#f3f8fc;--edge:#dce7ef;--ok:#dff8e9}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#172033;--card:#222d45;--ink:#eef3fa;--soft:#b7c3d8;--tile:#2e3b59;--edge:#141b2b;--ok:#1f5c45}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Tahoma,Arial,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+header{text-align:center;padding:15px 10px 5px}h1{font-size:27px;margin:3px}
+.sub,.hint,.parent{color:var(--soft);font-size:13px}
+.wrap{max-width:650px;margin:auto;padding:8px 13px 25px}
+.top{display:flex;align-items:center;gap:9px;margin:10px 0}
+.pill{background:var(--card);padding:9px 12px;border-radius:18px;font-size:13px;white-space:nowrap}
+.progress{height:9px;background:var(--tile);border-radius:10px;overflow:hidden;flex:1}
+.bar{height:100%;width:0;background:#54bd91}
+.card{background:var(--card);border-radius:26px;padding:18px 12px;text-align:center;min-height:420px}
+.question{font-size:24px;font-weight:bold;line-height:1.6;margin:6px}
+.hint{min-height:24px}
+.playarea{display:flex;justify-content:center;align-items:center;gap:12px;flex-wrap:wrap;min-height:200px;padding:12px 0}
+button{font:inherit;color:var(--ink);border:0;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.choice{width:clamp(88px,26vw,145px);height:clamp(110px,31vw,150px);border-radius:22px;background:var(--tile);box-shadow:0 5px 0 var(--edge);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px;padding:6px}
+.choice svg{width:72px;height:72px}
+.choice small{font-size:13px}
+.choice.text{font-size:34px;height:84px}
+.row{width:100%;display:flex;justify-content:center;gap:6px;direction:ltr;font-size:34px}
+.row svg{width:52px;height:52px}
+.correct{background:var(--ok)}.wrong{outline:3px solid #f39a9a}
+.feedback{font-size:20px;font-weight:bold;color:#2ca87b;min-height:30px}
+.actions{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.secondary{border-radius:15px;padding:12px 15px;background:var(--tile);font-size:13px}
+.primary{border-radius:16px;padding:13px 22px;background:#32976d;color:#fff;font-weight:bold}
+.hidden{display:none}
+.parent{background:var(--card);border-radius:16px;padding:12px;margin-top:13px;line-height:1.9}
+details{background:var(--card);border-radius:16px;padding:12px;margin-top:13px;font-size:13px;line-height:1.9}
+summary{cursor:pointer;font-weight:bold}
+.rec{display:flex;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--tile)}
+.rec span{flex:1}.rec button{background:var(--tile);border-radius:10px;padding:8px 10px}
+</style>
+</head>
+<body>
+<noscript><p style="padding:14px;text-align:center">پیش‌نمایش برنامه‌ی Files بازی را اجرا نمی‌کند. آن را با لینک اینترنتی در Safari باز کنید.</p></noscript>
+<header><h1>🌱 باغ کوچولوی باهوش</h1><div class="sub">بازی کن، کشف کن، خوش بگذرون!</div></header>
+<div class="wrap">
+<div class="top"><div class="pill" id="level"></div><div class="progress"><div class="bar" id="bar"></div></div><div class="pill" id="score"></div></div>
+<main class="card">
+<div class="hint" id="category"></div>
+<div class="question" id="question">در حال آماده شدن… اگر بازی شروع نشد، صفحه را با لینک در Safari باز کنید.</div>
+<div class="hint" id="hint"></div>
+<div class="playarea" id="playarea"></div>
+<div class="feedback" id="feedback" aria-live="polite"></div>
+<div class="actions"><button class="secondary" id="sound">🔊 دوباره بگو</button><button class="secondary" id="help">💡 راهنمایی</button></div>
+<div class="actions"><button class="primary hidden" id="next">بریم بعدی!</button></div>
+</main>
+<div class="parent"><b>برای همراه بزرگ‌تر:</b> هر نوبت ۳ تا ۵ دقیقه کافی است. اسم تصاویر را آرام بگویید و اجازه دهید کودک فقط با لمس جواب دهد.</div>
+</div>
+<details id="studio"><summary>🎙️ ضبط صدا (برای بزرگ‌تر)</summary>
+<p>هر جمله را یک بار بگویید: «ضبط»، صحبت، «توقف». صدا روی همین گوشی می‌ماند.</p>
+<p id="recMsg" role="status"></p><div id="recList"></div></details>
+<script>
+const $=id=>document.getElementById(id);
+const svg=s=>'<svg viewBox="0 0 120 120" aria-hidden="true">'+s+'</svg>';
+const eyes='<circle cx="46" cy="65" r="5" fill="#26334b"/><circle cx="74" cy="65" r="5" fill="#26334b"/>';
+const art={
+apple:svg('<path d="M61 34C48 18 27 30 24 54c-5 35 20 55 37 47 18 9 42-12 37-47-3-24-25-36-37-20Z" fill="#f45c57"/><path d="M60 34Q58 18 70 10" stroke="#79513b" stroke-width="6" fill="none"/><path d="M66 20Q84 5 94 18Q82 31 66 20" fill="#54b978"/>'),
+banana:svg('<path d="M20 28Q29 83 88 89Q104 88 108 72Q91 94 39 31Z" fill="#ffd34e" stroke="#e4a92e" stroke-width="5"/><path d="M17 24l10-5 5 10-9 5Z" fill="#805b36"/>'),
+berry:svg('<path d="M60 35Q20 25 27 63Q35 103 60 108Q85 103 93 63Q100 25 60 35Z" fill="#ed547c"/><path d="M60 36Q42 14 28 26Q43 42 60 36Q78 14 94 26Q78 43 60 36" fill="#4dbb79"/><g fill="#ffe5a0"><circle cx="45" cy="55" r="3"/><circle cx="65" cy="52" r="3"/><circle cx="78" cy="67" r="3"/><circle cx="52" cy="76" r="3"/></g>'),
+cat:svg('<path d="M28 48L25 15 50 34Q60 29 70 34L95 15 92 51Q104 67 95 89Q84 109 60 105Q31 105 24 82Q17 63 28 48Z" fill="#f4b66f"/>'+eyes+'<path d="M54 77l6 5 6-5" stroke="#9a5b50" stroke-width="4" fill="none"/>'),
+dog:svg('<path d="M27 40Q7 24 12 66Q14 91 37 81L83 81Q107 91 109 65Q111 26 91 40Q60 22 27 40Z" fill="#bd8258"/><circle cx="60" cy="67" r="37" fill="#e6b77d"/>'+eyes+'<ellipse cx="60" cy="80" rx="8" ry="6" fill="#65443b"/>'),
+bunny:svg('<ellipse cx="43" cy="31" rx="13" ry="31" fill="#f2d6ca"/><ellipse cx="77" cy="31" rx="13" ry="31" fill="#f2d6ca"/><ellipse cx="60" cy="72" rx="39" ry="35" fill="#fff0e8"/>'+eyes+'<path d="M55 80h10l-5 6Z" fill="#ed91a4"/>'),
+car:svg('<path d="M17 65L28 43Q32 35 43 35H77Q86 35 93 47L105 65V88H15V69Z" fill="#61b5ed"/><path d="M39 42h35q8 0 13 13H30Z" fill="#d8f2ff"/><circle cx="36" cy="87" r="12" fill="#34445c"/><circle cx="87" cy="87" r="12" fill="#34445c"/>'),
+bus:svg('<rect x="18" y="25" width="84" height="66" rx="14" fill="#f5c94f"/><g fill="#d8f2ff"><rect x="27" y="35" width="18" height="23" rx="4"/><rect x="51" y="35" width="18" height="23" rx="4"/><rect x="75" y="35" width="18" height="23" rx="4"/></g><circle cx="38" cy="91" r="10" fill="#34445c"/><circle cx="83" cy="91" r="10" fill="#34445c"/>'),
+ball:svg('<circle cx="60" cy="60" r="46" fill="#f26b62"/><path d="M60 38l19 14-7 23H48l-7-23Z" fill="#fff"/><path d="M60 14v24M20 40l21 12M100 40L79 52M32 98l16-23M88 98L72 75" stroke="#fff" stroke-width="5" fill="none"/>'),
+star:svg('<path d="M60 10L73 43 108 45 81 67 90 103 60 83 30 103 39 67 12 45 47 43Z" fill="#ffc84e"/>'),
+heart:svg('<path d="M60 104L18 63Q-2 34 25 19Q47 8 60 34Q76 8 97 19Q123 35 102 63Z" fill="#f17e9a"/>'),
+moon:svg('<path d="M83 13Q48 25 48 58Q48 91 83 105Q51 112 29 87Q7 62 25 34Q45 5 83 13Z" fill="#f5c94f"/>')
+};
+const items=[['apple','سیب'],['banana','موز'],['berry','توت‌فرنگی'],['cat','گربه'],['dog','سگ'],['bunny','خرگوش'],['car','ماشین'],['bus','اتوبوس'],['ball','توپ'],['star','ستاره'],['heart','قلب'],['moon','ماه']];
+let round=0,score=0,level=1,locked=false,current=null,audio=null;
+const rand=a=>a[Math.floor(Math.random()*a.length)];
+const shuffle=a=>[...a].sort(()=>Math.random()-.5);
+const fa=n=>n.toLocaleString('fa-IR');
+
+const clips={},player=new Audio();
+function speak(t){
+  player.pause();
+  if(clips[t]){player.src=clips[t];player.play().catch(()=>{});}
+}
+function chime(ok){
+  try{
+    audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+    audio.resume();
+    (ok?[523,659,784]:[330,262]).forEach((f,i)=>{
+      const o=audio.createOscillator(),g=audio.createGain(),s=audio.currentTime+i*.13;
+      o.frequency.value=f;
+      g.gain.setValueAtTime(.15,s);
+      g.gain.exponentialRampToValueAtTime(.001,s+.22);
+      o.connect(g);g.connect(audio.destination);
+      o.start(s);o.stop(s+.23);
+    });
+  }catch(e){}
+}
+function top_(){
+  $('level').textContent='مرحله '+fa(level);
+  $('score').textContent='⭐ '+fa(score);
+  $('bar').style.width=(round%5*20)+'%';
+}
+function choice(html,ok,cls){
+  const b=document.createElement('button');
+  b.className='choice'+(cls?' '+cls:'');
+  b.innerHTML=html;
+  b.onclick=()=>answer(ok,b);
+  $('playarea').appendChild(b);
+}
+function setup(category,question,hint,playHtml){
+  $('category').textContent=category;
+  $('question').textContent=question;
+  $('hint').textContent=hint;
+  $('playarea').innerHTML=playHtml||'';
+}
+function find(){
+  const t=rand(items);
+  current={tip:t[1]};
+  setup('👀 پیدا کن','کدوم یکی '+t[1]+' هست؟','تصویر درست رو لمس کن.');
+  shuffle([t,...shuffle(items.filter(x=>x!==t)).slice(0,2)])
+    .forEach(x=>choice(art[x[0]]+'<small>'+x[1]+'</small>',x===t));
+}
+function count(){
+  const n=2+Math.floor(Math.random()*(level===1?3:4));
+  current={tip:'به توپ‌ها اشاره کن و بشمار'};
+  setup('🔢 چندتاست؟','چند تا توپ می‌بینی؟','با هم بشماریم.','<div class="row">'+art.ball.repeat(n)+'</div>');
+  shuffle([n,...shuffle([n-1,n+1,n+2]).slice(0,2)])
+    .forEach(v=>choice(fa(v),v===n,'text'));
+}
+function pattern(){
+  const p=rand([
+    {seq:'🔴🔵🔴🔵🔴',next:'🔵',tip:'رنگ‌ها یکی در میان تکرار می‌شن'},
+    {seq:'🟡🟡🟢🟡🟡',next:'🟢',tip:'دو تا زرد، بعد یک سبز'}
+  ]);
+  current=p;
+  setup('🧩 الگو رو کامل کن','بعدش چی میاد؟','به ترتیب شکل‌ها نگاه کن.','<div class="row">'+p.seq+'❔</div>');
+  shuffle([p.next,...shuffle(['🔴','🔵','🟡','🟢'].filter(x=>x!==p.next)).slice(0,2)])
+    .forEach(v=>choice(v,v===p.next,'text'));
+}
+function answer(ok,b){
+  if(locked)return;
+  chime(ok);
+  if(ok){
+    locked=true;score++;
+    $('feedback').textContent=rand(['آفرین! 🌟','درست پیدا کردی!','چه خوب! 👏']);
+    b.classList.add('correct');
+    $('next').classList.remove('hidden');
+    $('score').textContent='⭐ '+fa(score);
+    speak('آفرین!');
+  }else{
+    $('feedback').textContent='یه بار دیگه امتحان کن 😊';
+    b.classList.add('wrong');
+    speak('یه بار دیگه');
+    setTimeout(()=>b.classList.remove('wrong'),400);
+  }
+}
+$('next').onclick=()=>{
+  round++;
+  if(round%5===0)level=Math.min(3,level+1);
+  locked=false;
+  $('feedback').textContent='';
+  $('next').classList.add('hidden');
+  top_();
+  if(round%4===0)pattern();else if(round%3===0)count();else find();
+  speak($('question').textContent);
+};
+$('sound').onclick=()=>speak($('question').textContent);
+$('help').onclick=()=>{$('hint').textContent=current.tip;speak(current.tip)};
+top_();
+find();
+
+// ---- recording studio ----
+let db=null,recorder=null;
+const msg=t=>$('recMsg').textContent=t;
+const phrases=[
+  ...items.map(x=>'کدوم یکی '+x[1]+' هست؟'),
+  'چند تا توپ می‌بینی؟','بعدش چی میاد؟','آفرین!','یه بار دیگه',
+  ...items.map(x=>x[1]),
+  'به توپ‌ها اشاره کن و بشمار','رنگ‌ها یکی در میان تکرار می‌شن','دو تا زرد، بعد یک سبز'
+];
+function setClip(t,blob){
+  if(clips[t])URL.revokeObjectURL(clips[t]);
+  clips[t]=URL.createObjectURL(blob);
+}
+function addRow(t){
+  const row=document.createElement('div');row.className='rec';
+  const label=document.createElement('span');label.textContent=t;
+  const rec=document.createElement('button');rec.textContent='ضبط';
+  const play=document.createElement('button');play.textContent='پخش';
+  rec.onclick=()=>record(t,rec,label);
+  play.onclick=()=>clips[t]?speak(t):msg('این جمله هنوز ضبط نشده.');
+  row.append(label,rec,play);
+  $('recList').appendChild(row);
+  return label;
+}
+async function record(t,btn,label){
+  if(recorder){
+    if(recorder.btn===btn)recorder.stop();else msg('اول ضبط قبلی را متوقف کنید.');
+    return;
+  }
+  try{
+    recorder={btn,stop(){}};
+    const stream=await navigator.mediaDevices.getUserMedia({audio:true});
+    const r=new MediaRecorder(stream),parts=[];
+    r.btn=btn;recorder=r;
+    r.ondataavailable=e=>parts.push(e.data);
+    r.onstop=()=>{
+      stream.getTracks().forEach(x=>x.stop());
+      const blob=new Blob(parts,{type:r.mimeType});
+      setClip(t,blob);
+      label.textContent='✅ '+t;btn.textContent='ضبط';recorder=null;
+      if(db)db.transaction('clips','readwrite').objectStore('clips').put(blob,t);
+      else msg('ذخیره ممکن نیست؛ صدا بعد از بستن صفحه پاک می‌شود.');
+    };
+    r.start();btn.textContent='توقف';msg('در حال ضبط…');
+  }catch(e){
+    recorder=null;
+    msg('میکروفون در دسترس نیست. صفحه را با لینک https در Safari باز کنید و اجازه‌ی میکروفون بدهید.');
+  }
+}
+const labels={};
+phrases.forEach(t=>labels[t]=addRow(t));
+try{
+  const open=indexedDB.open('garden-voice',1);
+  open.onupgradeneeded=()=>open.result.createObjectStore('clips');
+  open.onsuccess=()=>{
+    db=open.result;
+    db.transaction('clips').objectStore('clips').openCursor().onsuccess=e=>{
+      const c=e.target.result;
+      if(!c)return;
+      setClip(c.key,c.value);
+      if(labels[c.key])labels[c.key].textContent='✅ '+c.key;
+      c.continue();
+    };
+  };
+}catch(e){}
+</script>
+</body>
+</html>
