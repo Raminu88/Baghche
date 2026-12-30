@@ -41,6 +41,13 @@ details{background:var(--card);border-radius:16px;padding:12px;margin-top:13px;f
 summary{cursor:pointer;font-weight:bold}
 .rec{display:flex;gap:6px;align-items:center;padding:7px 0;border-top:1px solid var(--tile)}
 .rec span{flex:1}.rec button{background:var(--tile);border-radius:10px;padding:8px 10px}
+.choice img{width:100%;height:80px;object-fit:contain;border-radius:12px;background:#fff}
+.big{width:100%;max-width:340px;height:240px;object-fit:contain;border-radius:20px;background:#fff}
+.modes{display:flex;gap:8px;margin-bottom:10px}.modes button{flex:1;padding:12px;border-radius:15px;background:var(--card)}
+.modes button[aria-pressed=true]{background:#32976d;color:#fff}
+.rec{flex-wrap:wrap}.rec img,.rec .nopic{width:52px;height:52px;object-fit:cover;border-radius:10px;background:var(--tile)}
+.rec span{min-width:80px}
+.talk{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;width:100%}
 </style>
 </head>
 <body>
@@ -48,6 +55,7 @@ summary{cursor:pointer;font-weight:bold}
 <header><h1>🌱 باغ کوچولوی باهوش</h1><div class="sub">بازی کن، کشف کن، خوش بگذرون!</div></header>
 <div class="wrap">
 <div class="top"><div class="pill" id="level"></div><div class="progress"><div class="bar" id="bar"></div></div><div class="pill" id="score"></div></div>
+<div class="modes"><button id="modeFind" aria-pressed="true">👀 پیدا کن</button><button id="modeTalk" aria-pressed="false">🗣️ تو بگو</button></div>
 <main class="card">
 <div class="hint" id="category"></div>
 <div class="question" id="question">در حال آماده شدن… اگر بازی شروع نشد، صفحه را با لینک در Safari باز کنید.</div>
@@ -59,9 +67,10 @@ summary{cursor:pointer;font-weight:bold}
 </main>
 <div class="parent"><b>برای همراه بزرگ‌تر:</b> هر نوبت ۳ تا ۵ دقیقه کافی است. اسم تصاویر را آرام بگویید و اجازه دهید کودک فقط با لمس جواب دهد.</div>
 </div>
-<details id="studio"><summary>🎙️ ضبط صدا (برای بزرگ‌تر)</summary>
-<p>هر جمله را یک بار بگویید: «ضبط»، صحبت، «توقف». صدا روی همین گوشی می‌ماند.</p>
-<p id="recMsg" role="status"></p><div id="recList"></div></details>
+<details id="studio"><summary>⚙️ عکس و صدا (برای بزرگ‌تر)</summary>
+<p>اول عکس‌ها را یک بار خودتان ببینید. عکس نامناسب را «پنهان» کنید یا با عکس خودتان عوض کنید. کلمه‌ی بدون عکس در بازی نمی‌آید. برای هر کلمه ضبط «اسم» کافی است.</p>
+<p id="recMsg" role="status"></p><div id="recList"></div>
+<p>عکس‌های آماده از <a href="https://commons.wikimedia.org" target="_blank" rel="noopener">ویکی‌پدیا و ویکی‌انبار</a> هستند.</p></details>
 <script>
 const $=id=>document.getElementById(id);
 const svg=s=>'<svg viewBox="0 0 120 120" aria-hidden="true">'+s+'</svg>';
@@ -80,7 +89,12 @@ star:svg('<path d="M60 10L73 43 108 45 81 67 90 103 60 83 30 103 39 67 12 45 47 
 heart:svg('<path d="M60 104L18 63Q-2 34 25 19Q47 8 60 34Q76 8 97 19Q123 35 102 63Z" fill="#f17e9a"/>'),
 moon:svg('<path d="M83 13Q48 25 48 58Q48 91 83 105Q51 112 29 87Q7 62 25 34Q45 5 83 13Z" fill="#f5c94f"/>')
 };
-const items=[['apple','سیب'],['banana','موز'],['berry','توت‌فرنگی'],['cat','گربه'],['dog','سگ'],['bunny','خرگوش'],['car','ماشین'],['bus','اتوبوس'],['ball','توپ'],['star','ستاره'],['heart','قلب'],['moon','ماه']];
+const items='سیب:Apple:apple|موز:Banana:banana|توت‌فرنگی:Strawberry:berry|گربه:Cat:cat|سگ:Dog:dog|خرگوش:Rabbit:bunny|ماشین:Car:car|اتوبوس:Bus:bus|توپ:Ball:ball|ستاره::star|قلب::heart|ماه:Moon:moon|بابا|مامان|عمو|خاله|کتاب:Book|چنگال:Fork|قاشق:Spoon|چاقو:Knife|شمع:Candle|کیک:Cake|شیر:Milk|آب:Drinking water|نان:Bread|برنج:Cooked rice|چایی:Tea|نوشابه:Soft drink|پیتزا:Pizza|صندلی:Chair|مبل:Couch|فرش:Carpet|مداد:Pencil|تخمه:Sunflower seed|پسته:Pistachio|نارنگی:Mandarin orange|کیف:Handbag|دوچرخه:Bicycle|موتور:Motorcycle|شب:Night|خورشید:Sun|روز:Daytime|لامپ:Incandescent light bulb|برق:Lightning|یخچال:Refrigerator|لیوان:Tumbler (glass)|گل:Flower|لباس:Clothing|شلوار:Trousers|شرت|پیراهن:Shirt|کاپشن:Jacket|مو:Hair|دهن:Mouth|دندان:Human tooth|گوش:Ear|دست:Hand|پا:Foot|بینی:Human nose|حمام:Bathtub|جیش|دستشویی:Toilet'.split('|').map(s=>{const [name,wiki,draw]=s.split(':');return {name,wiki,draw}});
+const wikiPics={},myPics={};
+let mode='find',last=null;
+const pic=x=>myPics[x.name]==='hidden'?null:(myPics[x.name]||wikiPics[x.name]||null);
+const usable=()=>items.filter(x=>myPics[x.name]!=='hidden'&&(pic(x)||x.draw));
+const view=(x,cls)=>pic(x)?'<img class="'+(cls||'')+'" src="'+pic(x)+'" alt="">':(x.draw?art[x.draw]:'');
 let round=0,score=0,level=1,locked=false,current=null,audio=null;
 const rand=a=>a[Math.floor(Math.random()*a.length)];
 const shuffle=a=>[...a].sort(()=>Math.random()-.5);
@@ -123,12 +137,44 @@ function setup(category,question,hint,playHtml){
   $('hint').textContent=hint;
   $('playarea').innerHTML=playHtml||'';
 }
+function pick(){
+  const list=usable();
+  let t=rand(list);
+  while(list.length>1&&t===last)t=rand(list);
+  return last=t;
+}
 function find(){
-  const t=rand(items);
-  current={tip:t[1]};
-  setup('👀 پیدا کن','کدوم یکی '+t[1]+' هست؟','تصویر درست رو لمس کن.');
-  shuffle([t,...shuffle(items.filter(x=>x!==t)).slice(0,2)])
-    .forEach(x=>choice(art[x[0]]+'<small>'+x[1]+'</small>',x===t));
+  const t=pick(),q='کدوم یکی '+t.name+' هست؟';
+  current={tip:t.name,say:clips[q]?q:t.name};
+  setup('👀 پیدا کن',q,'تصویر درست رو لمس کن.');
+  shuffle([t,...shuffle(usable().filter(x=>x!==t)).slice(0,2)])
+    .forEach(x=>choice(view(x)+'<small>'+x.name+'</small>',x===t));
+}
+let childUrl=null;
+function talk(){
+  const t=pick();
+  childUrl=null;
+  current={tip:t.name,say:t.name};
+  setup('🗣️ تو بگو','این چیه؟','گوش بده، بعد تو بگو.',(pic(t)?view(t,'big'):'<div class="row">'+view(t)+'</div>')+
+    '<div class="talk"><button class="secondary" id="hear">🔊 '+t.name+'</button><button class="secondary" id="mine">🎤 من می‌گم</button><button class="secondary" id="again">▶️ صدای من</button></div>');
+  $('next').classList.remove('hidden');
+  $('hear').onclick=()=>speak(t.name);
+  $('again').onclick=()=>{if(childUrl){player.src=childUrl;player.play().catch(()=>{})}};
+  $('mine').onclick=()=>capture($('mine'),'🎤 من می‌گم',blob=>{
+    childUrl=URL.createObjectURL(blob);
+    player.src=childUrl;player.play().catch(()=>{});
+    $('feedback').textContent='آفرین که گفتی! 👏';
+  });
+}
+function go(){
+  locked=false;
+  $('feedback').textContent='';
+  $('next').classList.add('hidden');
+  top_();
+  if(mode==='talk')talk();
+  else if(round&&round%4===0)pattern();
+  else if(round&&round%3===0)count();
+  else find();
 }
 function count(){
   const n=2+Math.floor(Math.random()*(level===1?3:4));
@@ -167,83 +213,142 @@ function answer(ok,b){
 $('next').onclick=()=>{
   round++;
   if(round%5===0)level=Math.min(3,level+1);
-  locked=false;
-  $('feedback').textContent='';
-  $('next').classList.add('hidden');
-  top_();
-  if(round%4===0)pattern();else if(round%3===0)count();else find();
-  speak($('question').textContent);
+  go();
+  speak(current.say||$('question').textContent);
 };
-$('sound').onclick=()=>speak($('question').textContent);
+['Find','Talk'].forEach(m=>$('mode'+m).onclick=()=>{
+  mode=m.toLowerCase();
+  $('modeFind').setAttribute('aria-pressed',mode==='find');
+  $('modeTalk').setAttribute('aria-pressed',mode==='talk');
+  go();
+  speak(current.say||$('question').textContent);
+});
+$('sound').onclick=()=>speak(current.say||$('question').textContent);
 $('help').onclick=()=>{$('hint').textContent=current.tip;speak(current.tip)};
-top_();
-find();
 
-// ---- recording studio ----
-let db=null,recorder=null;
-const msg=t=>$('recMsg').textContent=t;
-const phrases=[
-  ...items.map(x=>'کدوم یکی '+x[1]+' هست؟'),
-  'چند تا توپ می‌بینی؟','بعدش چی میاد؟','آفرین!','یه بار دیگه',
-  ...items.map(x=>x[1]),
-  'به توپ‌ها اشاره کن و بشمار','رنگ‌ها یکی در میان تکرار می‌شن','دو تا زرد، بعد یک سبز'
-];
+// ---- photos and voices ----
+let recorder=null;
+const msg=t=>{$('recMsg').textContent=t};
+function store(dbName,storeName,done){
+  return new Promise(res=>{
+    try{
+      const o=indexedDB.open(dbName,1);
+      o.onupgradeneeded=()=>o.result.createObjectStore(storeName);
+      o.onerror=()=>res(null);
+      o.onsuccess=()=>{
+        const db=o.result;
+        const tx=db.transaction(storeName);
+        tx.objectStore(storeName).openCursor().onsuccess=e=>{
+          const c=e.target.result;
+          if(c){done(c.key,c.value);c.continue();}
+        };
+        tx.oncomplete=()=>res((key,val)=>{
+          const s=db.transaction(storeName,'readwrite').objectStore(storeName);
+          val===null?s.delete(key):s.put(val,key);
+        });
+      };
+    }catch(e){res(null)}
+  });
+}
 function setClip(t,blob){
   if(clips[t])URL.revokeObjectURL(clips[t]);
   clips[t]=URL.createObjectURL(blob);
 }
-function addRow(t){
-  const row=document.createElement('div');row.className='rec';
-  const label=document.createElement('span');label.textContent=t;
-  const rec=document.createElement('button');rec.textContent='ضبط';
-  const play=document.createElement('button');play.textContent='پخش';
-  rec.onclick=()=>record(t,rec,label);
-  play.onclick=()=>clips[t]?speak(t):msg('این جمله هنوز ضبط نشده.');
-  row.append(label,rec,play);
-  $('recList').appendChild(row);
-  return label;
-}
-async function record(t,btn,label){
+async function capture(btn,idle,done){
   if(recorder){
     if(recorder.btn===btn)recorder.stop();else msg('اول ضبط قبلی را متوقف کنید.');
     return;
   }
   try{
     recorder={btn,stop(){}};
+    player.pause();
     const stream=await navigator.mediaDevices.getUserMedia({audio:true});
     const r=new MediaRecorder(stream),parts=[];
     r.btn=btn;recorder=r;
     r.ondataavailable=e=>parts.push(e.data);
     r.onstop=()=>{
       stream.getTracks().forEach(x=>x.stop());
-      const blob=new Blob(parts,{type:r.mimeType});
-      setClip(t,blob);
-      label.textContent='✅ '+t;btn.textContent='ضبط';recorder=null;
-      if(db)db.transaction('clips','readwrite').objectStore('clips').put(blob,t);
-      else msg('ذخیره ممکن نیست؛ صدا بعد از بستن صفحه پاک می‌شود.');
+      recorder=null;btn.textContent=idle;msg('');
+      done(new Blob(parts,{type:r.mimeType}));
     };
-    r.start();btn.textContent='توقف';msg('در حال ضبط…');
+    r.start();btn.textContent='⏹ توقف';
   }catch(e){
-    recorder=null;
-    msg('میکروفون در دسترس نیست. صفحه را با لینک https در Safari باز کنید و اجازه‌ی میکروفون بدهید.');
+    recorder=null;msg('میکروفون در دسترس نیست. اجازه‌ی میکروفون را بررسی کنید.');
+    $('feedback').textContent='میکروفون در دسترس نیست.';
   }
 }
-const labels={};
-phrases.forEach(t=>labels[t]=addRow(t));
-try{
-  const open=indexedDB.open('garden-voice',1);
-  open.onupgradeneeded=()=>open.result.createObjectStore('clips');
-  open.onsuccess=()=>{
-    db=open.result;
-    db.transaction('clips').objectStore('clips').openCursor().onsuccess=e=>{
-      const c=e.target.result;
-      if(!c)return;
-      setClip(c.key,c.value);
-      if(labels[c.key])labels[c.key].textContent='✅ '+c.key;
-      c.continue();
+let saveClip=null,savePic=null;
+function shrink(file){
+  return new Promise((res,rej)=>{
+    const img=new Image(),url=URL.createObjectURL(file);
+    img.onload=()=>{
+      const k=Math.min(1,600/Math.max(img.width,img.height)),c=document.createElement('canvas');
+      c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(url);
+      c.toBlob(b=>b?res(b):rej(),'image/jpeg',.85);
     };
-  };
-}catch(e){}
+    img.onerror=rej;img.src=url;
+  });
+}
+function button_(text,fn){const b=document.createElement('button');b.textContent=text;b.onclick=()=>fn(b);return b}
+function recButton(key,label){
+  const name=()=>(clips[key]?'✅ ':'')+label;
+  return button_(name(),b=>capture(b,name(),blob=>{
+    setClip(key,blob);b.textContent='✅ '+label;
+    saveClip?saveClip(key,blob):msg('ذخیره ممکن نیست.');
+  }));
+}
+function renderList(){
+  if(recorder)return;
+  $('recList').innerHTML='';
+  const add=(...els)=>{const row=document.createElement('div');row.className='rec';row.append(...els);$('recList').appendChild(row)};
+  const span=t=>{const s=document.createElement('span');s.textContent=t;return s};
+  ['چند تا توپ می‌بینی؟','بعدش چی میاد؟','آفرین!','یه بار دیگه','به توپ‌ها اشاره کن و بشمار','رنگ‌ها یکی در میان تکرار می‌شن','دو تا زرد، بعد یک سبز']
+    .forEach(t=>add(span(t),recButton(t,'ضبط'),button_('پخش',()=>speak(t))));
+  items.forEach(x=>{
+    const src=pic(x),thumb=document.createElement(src?'img':'div');
+    if(src){thumb.src=src;thumb.alt=x.name}else thumb.className='nopic';
+    const file=document.createElement('input');
+    file.type='file';file.accept='image/*';file.hidden=true;
+    file.onchange=async()=>{
+      try{
+        const blob=await shrink(file.files[0]);
+        myPics[x.name]=URL.createObjectURL(blob);
+        savePic?savePic(x.name,blob):msg('ذخیره ممکن نیست.');
+        renderList();
+      }catch(e){msg('این عکس باز نشد.')}
+    };
+    const hidden=myPics[x.name]==='hidden';
+    add(thumb,span(x.name),button_('عکس',()=>file.click()),
+      button_(hidden?'نمایش':'پنهان',()=>{
+        if(hidden)delete myPics[x.name];else myPics[x.name]='hidden';
+        if(savePic)savePic(x.name,hidden?null:'hidden');
+        renderList();
+      }),
+      recButton(x.name,'اسم'),button_('پخش',()=>speak(x.name)),file);
+  });
+}
+async function loadWiki(){
+  const list=items.filter(x=>x.wiki);
+  for(let i=0;i<list.length;i+=40){
+    const part=list.slice(i,i+40);
+    const url='https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&redirects=1&prop=pageimages&piprop=thumbnail&pilicense=free&pithumbsize=500&pilimit=50&titles='+encodeURIComponent(part.map(x=>x.wiki).join('|'));
+    const q=(await (await fetch(url)).json()).query;
+    const moved={};
+    (q.redirects||[]).forEach(r=>moved[r.from]=r.to);
+    const found={};
+    Object.values(q.pages).forEach(pg=>{if(pg.thumbnail)found[pg.title]=pg.thumbnail.source});
+    part.forEach(x=>{const src=found[moved[x.wiki]||x.wiki];if(src)wikiPics[x.name]=src});
+  }
+}
+(async()=>{
+  saveClip=await store('garden-voice','clips',setClip);
+  savePic=await store('garden-photos','pics',(k,v)=>{myPics[k]=v==='hidden'?v:URL.createObjectURL(v)});
+  renderList();go();
+  try{await loadWiki()}catch(e){msg('عکس‌های آماده بارگذاری نشدند. اینترنت را بررسی کنید.')}
+  renderList();go();
+})();
 </script>
 </body>
 </html>
